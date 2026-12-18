@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111416">
+  <meta name="description" content="F1 레이스 주간 라이브 타이밍과 세션 기록을 보여 줍니다.">
+  <title>F1 by Lap · RACE WEEK</title>
+  <link rel="stylesheet" media="print" id="web-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Inter:wght@400;500;600;700;800&amp;family=Noto+Sans+KR:wght@400;500;600;700;800;900&amp;display=swap">
+  <link rel="stylesheet" href="/src/styles.css">
+  <link rel="stylesheet" href="/src/mobile/galaxy-s25-plus.css" media="(max-width: 720px)">
+  <link rel="stylesheet" href="/src/race-week.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="./" aria-label="F1 by Lap RACE WEEK"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>F1 by <span class="brand-accent">Lap</span></span></a>
+      <nav aria-label="페이지">
+        <a data-view="race-week" aria-current="page" role="link" aria-disabled="true">RACE WEEK</a>
+      </nav>
+      <div class="global-session-countdown" aria-label="다음 세션까지 남은 시간">
+        <span data-countdown-session></span>
+        <strong data-countdown-time>일정 대기</strong>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    <div class="loading" role="status">RACE WEEK를 불러오는 중…</div>
+  </main>
+  <noscript>RACE WEEK를 사용하려면 JavaScript를 켜 주세요.</noscript>
+  <script type="module" src="/src/race-main.js"></script>
+</body>
+</html>

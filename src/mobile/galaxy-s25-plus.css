@@ -1,0 +1,40 @@
+/* Galaxy S25+ portrait layout for the race analysis filters. */
+.session-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "season round"
+    "views views"
+    "search search";
+  reading-flow: grid-rows;
+}
+
+.session-toolbar > .field {
+  min-width: 0;
+}
+
+.session-toolbar > .session-picker {
+  grid-area: views;
+}
+
+.session-toolbar > .search {
+  grid-area: search;
+  max-width: none;
+}
+
+.session-toolbar .session-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.session-toolbar .session-tabs button {
+  grid-column: span 3;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 4px;
+  word-break: keep-all;
+}
+
+.session-toolbar .session-tabs :is([data-session="fp1"], [data-session="fp2"], [data-session="fp3"]) {
+  grid-column: span 2;
+}
