@@ -2,12 +2,31 @@ import { calendarTime, calendarSessionNames } from './race-calendar.js';
 import { createLiveTimeline } from './race-week-live-timeline.js';
 import { createRetentionStore, readRaceEnds, retainedWeekends, retentionDeadline, saveRaceEnd } from './race-week-retention.js';
 import { OPENF1_DELAY } from './race-week-openf1.js';
+import { serverRecordsUrl } from './race-week-server.js';
+
+const historyStart = history => Math.min(history.first, history.historical ? historyStart(history.historical) : Infinity);
+
+// Asks the site's recorder for the session as it was captured on the server.
+export function loadServerHistory(session, before) {
+  return new Promise(resolve => {
+    let worker;
+    const done = history => { clearTimeout(timer); worker?.terminate(); resolve(history); };
+    const timer = setTimeout(() => done(undefined), 90000);
+    try {
+      worker = new Worker(new URL('./race-week-server-worker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data }) => done(data?.history);
+      worker.onerror = () => done(undefined);
+      worker.postMessage({ url: serverRecordsUrl(location.origin, session.id, before), before,
+        session: { id: session.id, type: session.type, start: session.start, end: session.end } });
+    } catch { done(undefined); }
+  });
+}
 
 export const retainedMarkup = `<div class="replay-controls retained-sessions">
   <label>그랑프리 <select data-retained-weekend aria-label="라이브 타이밍 그랑프리"></select></label>
   <label>세션 <select data-retained-session aria-label="라이브 타이밍 세션"></select></label>
   <p data-retained-until></p><p data-retained-status role="status"></p>
-  <p>세션 종료 30분 후 OpenF1 무료 기록으로 빈 구간을 보완합니다. 사이트가 닫혀 있었다면 다음 접속 시 처리합니다.</p>
+  <p>사이트 서버가 세션을 자동으로 기록하므로, 페이지를 열기 전의 기록도 처음부터 볼 수 있습니다. 세션 종료 30분 후에는 OpenF1 무료 기록으로 빈 구간을 보완합니다.</p>
   <button type="button" data-retained-retry hidden>세션 기록 다시 불러오기</button>
 </div>`;
 
@@ -40,6 +59,21 @@ export function createRetainedView({ live, view, repaint }) {
       });
     }
   }
+  async function useServer(session) {
+    if (live()?.session.id === session.id || !allowedSession(session.id)) return;
+    const history = await loadServerHistory(session);
+    const local = currentTimeline(session.id);
+    if (!history || live()?.session.id === session.id || !allowedSession(session.id)) return;
+    const range = local?.hasData ? local.sample(Date.now()) : undefined;
+    // Prefer the server copy when this browser has nothing, or its copy starts later or stops earlier.
+    if (range && !(history.first < range.start - 60000 || history.end > range.end + 60000)) return;
+    const timeline = createLiveTimeline(session);
+    if (!timeline.restoreHistory(history)) return;
+    timelines.set(session.id, timeline);
+    remember(timeline, true);
+    // A session that may still be running is fetched again on a later refresh.
+    if (Date.now() < (sessionEnds.get(session.id) ?? session.end) + 3600000) setTimeout(() => cached.delete(session.id), 60000);
+  }
   async function ensureCached(session) {
     if (!cached.has(session.id)) cached.set(session.id, (async () => {
       const history = await store.get(session.id);
@@ -47,6 +81,7 @@ export function createRetainedView({ live, view, repaint }) {
         const timeline = createLiveTimeline(session);
         if (timeline.restoreHistory(history)) timelines.set(session.id, timeline);
       }
+      if (Date.now() >= session.opens) await useServer(session);
       const metadata = currentTimeline(session.id)?.openF1Metadata;
       if (metadata) {
         recordEnd(session, metadata.sessionEnd);
@@ -138,6 +173,10 @@ export function createRetainedView({ live, view, repaint }) {
     async restorePrior(timeline) {
       const prior = await store.get(timeline.session.id);
       if (prior && timeline.sample(Date.now()).historyStatus.state !== 'ready' && timeline.attachHistory(prior)) remember(timeline, true);
+      // The server may hold the session from its start, before this browser joined.
+      const server = await loadServerHistory(timeline.session, timeline.joinedAt);
+      const current = timeline.sample(Date.now()).start;
+      if (server && live() === timeline && historyStart(server) < current - 60000 && timeline.attachHistory(server)) remember(timeline, true);
     },
     retry() { return load(selected, true); },
     get expiresAt() {
