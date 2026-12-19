@@ -5,8 +5,9 @@
   "compatibility_date": "2025-12-01",
   "assets": {
     "directory": "./dist",
-    // Static files are served directly; only the API runs the Worker.
-    "run_worker_first": ["/api/*"]
+    "binding": "ASSETS",
+    // Every request runs the Worker first so the secret-link gate covers the whole site.
+    "run_worker_first": true
   },
   "durable_objects": {
     "bindings": [{ "name": "RECORDER", "class_name": "LiveRecorder" }]
@@ -15,4 +16,5 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveRecorder"] }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true }
+  // ACCESS_KEY (secret-link key) is a Worker secret set in the dashboard, never in this public repo.
 }
